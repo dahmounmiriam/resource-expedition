@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+/*
+ * The look is a survey chart. Deep water is white, shallows turn blue toward the shore, land is buff.
+ * Two rules carry meaning across every view:
+ *   magenta is only used where an agent created an agent;
+ *   italic is what an agent thinks or says, upright is what the engine recorded.
+ */
+@theme {
+  --color-deep: #f8fbfb;
+  --color-shoal-1: #e6f1f5;
+  --color-shoal-2: #cfe4ed;
+  --color-shoal-3: #b3d3e1;
+  --color-land: #f4e9c4;
+  --color-land-2: #e9d8a0;
+  --color-ink: #16283c;
+  --color-ink-2: #4b6075;
+  --color-ink-3: #64788b;
+  --color-rule: #c5d5de;
+  --color-creation: #a61e6c;
+  --color-creation-wash: #f8e6f0;
+  --color-danger: #b42a2b;
+  --font-sans: "Fira Sans", "Segoe UI", sans-serif;
+  --font-condensed: "Fira Sans Condensed", "Fira Sans", "Arial Narrow", sans-serif;
+  --text-xs: 0.78rem;
+  --text-sm: 0.875rem;
+  --text-base: 0.95rem;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-deep);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  select,
+  summary {
+    cursor: pointer;
+  }
+  dialog::backdrop {
+    background: rgb(22 40 60 / 0.35);
+  }
+}
+
+@layer components {
+  .button {
+    @apply inline-flex h-9 items-center justify-center gap-2 whitespace-nowrap rounded-sm border border-ink/30 bg-white px-3 font-medium;
+    &:hover:not(:disabled) {
+      @apply border-ink bg-shoal-1;
+    }
+    &:disabled {
+      @apply cursor-not-allowed opacity-45;
+    }
+  }
+  .button-main {
+    @apply border-ink bg-ink text-white;
+    &:hover:not(:disabled) {
+      @apply bg-ink-2;
+    }
+  }
+  .field {
+    @apply h-9 w-full rounded-sm border border-ink/30 bg-white px-2;
+    &:user-invalid {
+      @apply border-danger;
+    }
+  }
+  .plain-button {
+    @apply rounded-sm text-left underline decoration-ink/30 underline-offset-2;
+    &:hover {
+      @apply decoration-ink;
+    }
+  }
+  .voice {
+    font-style: italic;
+  }
+}
+
+/* Numbers that change every turn should not make their neighbours jump. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.react-flow__attribution {
+  background: transparent !important;
+}
+.react-flow__node {
+  cursor: pointer;
+}
+
+@keyframes born {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+.born {
+  animation: born 1.4s ease-out 2;
+  opacity: 0;
+}
+.glide {
+  transition: transform 0.45s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .born {
+    animation: none;
+    opacity: 0.6;
+  }
+  .glide {
+    transition: none;
+  }
+}
+
+/* Names over links and coastlines stay readable. */
+.halo {
+  text-shadow: 0 0 2px #fdf8e6, 0 0 3px #fdf8e6, 0 0 4px #fdf8e6, 0 0 6px #fdf8e6;
+}
+
+/* The graph library follows the system's dark mode on its own; this chart is always light. */
+.react-flow.react-flow {
+  color-scheme: light;
+}
+
+/* Labels under the warriors say less as the camera pulls back. */
+.tag[data-room="name"] .tag-role,
+.tag[data-room="number"] .tag-role,
+.tag[data-room="number"] .tag-name {
+  display: none;
+}

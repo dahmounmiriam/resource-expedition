@@ -1,0 +1,60 @@
+# Everything at once: docker compose up --build, then open http://localhost:3200
+# Settings and model keys come from .env (see .env.example). Every value there is optional.
+name: expedition
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: expedition
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-expedition}
+      POSTGRES_DB: expedition
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expedition"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+asyncpg://expedition:${POSTGRES_PASSWORD:-expedition}@postgres:5432/expedition
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3200,http://127.0.0.1:3200}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      LLM_EFFORT: ${LLM_EFFORT:-low}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Reachable from this computer only. There is no sign-in, and whoever reaches it can spend your model budget.
+    ports:
+      - "127.0.0.1:8200:8200"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:3200:3200"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres:
